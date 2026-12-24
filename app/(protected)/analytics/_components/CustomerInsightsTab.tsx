@@ -17,7 +17,7 @@ import type { CustomerInsightsLive } from '@/lib/customer-insights-live'
 import { toast } from 'sonner'
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Legend, LineChart, Line,
+  Tooltip, ResponsiveContainer, Legend, LineChart, Line, ComposedChart,
 } from 'recharts'
 import { startOfMonth, format, differenceInDays } from 'date-fns'
 import Link from 'next/link'
@@ -817,21 +817,22 @@ export default function CustomerInsightsTab({ projectId, dateFrom, dateTo, selec
         <Card>
           <CardHeader><CardTitle className="text-sm font-medium">Monthly AOV & Retention Trend (Last 6 Months)</CardTitle></CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={data.monthlyTrend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 10 }} />
-                <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickFormatter={v => `RM${v}`} />
-                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} tickFormatter={v => `${v.toFixed(0)}%`} />
+            <p className="text-xs text-muted-foreground mb-3">Bars = average order value (left, RM). Orange line = repeat share of orders that month (right, %).</p>
+            <ResponsiveContainer width="100%" height={260}>
+              <ComposedChart data={data.monthlyTrend} barGap={2}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                <YAxis yAxisId="left" tick={{ fontSize: 10 }} tickFormatter={v => `RM${v}`} width={52} />
+                <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tick={{ fontSize: 10 }} tickFormatter={v => `${v}%`} width={36} />
                 <Tooltip formatter={(v: number, name: string) => {
                   if (name === 'Retention %') return [`${v.toFixed(1)}%`, name]
                   return [formatCurrency(v), name]
                 }} />
                 <Legend />
-                <Line yAxisId="left" type="monotone" dataKey="newAov" name="New AOV" stroke="#22c55e" strokeWidth={2} dot={false} />
-                <Line yAxisId="left" type="monotone" dataKey="repeatAov" name="Repeat AOV" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                <Line yAxisId="right" type="monotone" dataKey="retentionRate" name="Retention %" stroke="#f97316" strokeWidth={2} dot={false} strokeDasharray="4 2" />
-              </LineChart>
+                <Bar yAxisId="left" dataKey="newAov" name="New AOV" fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={28} />
+                <Bar yAxisId="left" dataKey="repeatAov" name="Repeat AOV" fill="#3b82f6" radius={[3, 3, 0, 0]} maxBarSize={28} />
+                <Line yAxisId="right" type="linear" dataKey="retentionRate" name="Retention %" stroke="#f97316" strokeWidth={2.5} dot={{ r: 3, fill: '#f97316' }} />
+              </ComposedChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>

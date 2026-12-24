@@ -270,6 +270,7 @@ export async function computeCustomerInsightsLive(brand: string): Promise<Custom
       repeatAov: a.repCnt ? Math.round(a.repSum / a.repCnt) : 0,
       retentionRate: (a.nOrd + a.rOrd) ? Math.round((a.rOrd / (a.nOrd + a.rOrd)) * 1000) / 10 : 0,
     }))
+    .slice(-6)
 
   // top 10 by spend
   const top10: TopCustomer[] = custArr
