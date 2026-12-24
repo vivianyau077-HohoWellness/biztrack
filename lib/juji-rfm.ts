@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 
 // Jujigrainz customer segmentation (RFM) — single product line, no VIP concept.
 // New = 1 order, Repeat = 2+ orders. Lives in a separate Lark base; read with the same tenant token.
@@ -53,7 +53,7 @@ const REPEAT_SUBS: SubDef[] = [
 ]
 
 export async function computeJujiRfm(): Promise<JujiRfm> {
-  const recs = await fetchLarkRecords(T_ORDER, JUJI_APP, undefined, SLIM)
+  const recs = await fetchLarkRecordsSearch(T_ORDER, JUJI_APP, SLIM)
   type C = { orders: number; spend: number; lastMs: number }
   const map = new Map<string, C>()
   for (const rec of recs) {

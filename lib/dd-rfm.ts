@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 
 // Hierarchical customer segmentation for DD, for pricing decisions.
 // Tier 1 = relationship stage (New / Repeat non-VIP / Malaysia VIP / Singapore VIP).
@@ -86,8 +86,8 @@ const vipSubs = (country: string): SubDef[] => [
 
 export async function computeDdRfm(): Promise<DdRfm> {
   const [ord26, daily25] = await Promise.all([
-    fetchLarkRecords(T_ORDER_26, APP, undefined, SLIM),
-    fetchLarkRecords(T_DAILY_25, APP, undefined, SLIM),
+    fetchLarkRecordsSearch(T_ORDER_26, APP, SLIM),
+    fetchLarkRecordsSearch(T_DAILY_25, APP, SLIM),
   ])
   type C = { orders: number; spend: number; lastMs: number; b: number; r: number; vip: 'MY' | 'SG' | null }
   const map = new Map<string, C>()

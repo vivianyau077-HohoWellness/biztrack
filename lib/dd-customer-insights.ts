@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 
 // Live-from-Lark customer metrics for Diamond Drink (all-time, phone-deduped),
 // so the Customer Insights cards don't depend on the (stale) Supabase sync.
@@ -95,8 +95,8 @@ const SLIM_FIELDS = ['Channel', 'Date', 'Total Price', 'Price Domain', 'Name', '
 
 export async function computeDdCustomerInsights(): Promise<DdCustomerInsights> {
   const [ord26, daily25] = await Promise.all([
-    fetchLarkRecords(T_ORDER_26, APP, undefined, SLIM_FIELDS),
-    fetchLarkRecords(T_DAILY_25, APP, undefined, SLIM_FIELDS),
+    fetchLarkRecordsSearch(T_ORDER_26, APP, SLIM_FIELDS),
+    fetchLarkRecordsSearch(T_DAILY_25, APP, SLIM_FIELDS),
   ])
 
   const map = new Map<string, Cust>()
@@ -275,8 +275,8 @@ async function lifecycleForChannels(
 
 export async function computeDdLifecycleByPage(): Promise<{ beauty: PageLifecycle; repair: PageLifecycle }> {
   const [ord26, daily25] = await Promise.all([
-    fetchLarkRecords(T_ORDER_26, APP),
-    fetchLarkRecords(T_DAILY_25, APP),
+    fetchLarkRecordsSearch(T_ORDER_26, APP),
+    fetchLarkRecordsSearch(T_DAILY_25, APP),
   ])
   const sets = [ord26 as Array<{ fields: Record<string, unknown> }>, daily25 as Array<{ fields: Record<string, unknown> }>]
   const [beauty, repair] = await Promise.all([
