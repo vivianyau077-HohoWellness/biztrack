@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { Users, UserPlus, Star, Clock, Repeat2, X, Settings, ChevronDown, ChevronUp, Download } from 'lucide-react'
 import { exportCustomerInsights, exportSingleCustomer, type CustomerRow, type SingleCustomerData, type SingleCustomerOrder } from '@/lib/export-utils'
+import type { CustomerInsightsLive } from '@/lib/customer-insights-live'
 import { toast } from 'sonner'
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -188,25 +189,31 @@ export default function CustomerInsightsTab({ projectId, dateFrom, dateTo, selec
     }
   }
 
-  const { data: rawData, isLoading } = useQuery({
+  // Live-from-Lark customer insights for all brands (DD / Juji / NE). READ-ONLY from Lark.
+  // Replaces the stale internal-DB source so the whole tab shows real numbers.
+  const brandOk = selectedBrand === 'DD' || selectedBrand === 'Juji' || selectedBrand === 'NE'
+  const { data: live, isError: liveErr } = useQuery({
+    queryKey: ['customer-insights-live', selectedBrand],
+    enabled: brandOk,
+    queryFn: async () => {
+      const res = await fetch('/api/analytics/customer-insights-live?brand=' + encodeURIComponent(selectedBrand!))
+      if (!res.ok) throw new Error('Failed')
+      return res.json() as Promise<CustomerInsightsLive>
+    },
+  })
+
+  // Supabase fallback only when no brand is selected (shouldn't normally happen here).
+  const { data: rawData, isLoading: rawLoading } = useQuery({
     queryKey: ['customer-insights', projectId, dateFrom, dateTo, phoneOnly],
+    enabled: !brandOk,
     queryFn: () => fetchCustomerInsights(projectId, dateFrom, dateTo, phoneOnly),
   })
 
-  // Live-from-Lark DD customer metrics — overrides the 5 headline cards for DD,
-  // because the Supabase sync misses recent orders (so those cards showed 0).
-  const { data: liveDd } = useQuery({
-    queryKey: ['dd-customer-insights'],
-    enabled: selectedBrand === 'DD',
-    queryFn: async () => {
-      const res = await fetch('/api/analytics/dd-customer-insights')
-      if (!res.ok) throw new Error('Failed')
-      return res.json() as Promise<{ totalCustomers: number; newThisMonth: number; retentionCount: number; vipCount: number; customerLtv: number; unique2025: number; unique2026: number; churnCount: number; inactive90: number; inactiveCustomers: { phone: string; name: string; package: string; spend: number; lastMs: number }[]; yearlyRetention: { retained: number; base: number; rate: number }; retentionMetrics: RetMetrics }>
-    },
-  })
-  const data = (selectedBrand === 'DD' && liveDd && rawData)
-    ? { ...rawData, total: liveDd.totalCustomers, newThisMonth: liveDd.newThisMonth, retentionCount: liveDd.retentionCount, vipCount: liveDd.vipCount, customerLtv: liveDd.customerLtv }
+  const liveDd = live  // alias so the DD-style live sections below read the generic live data
+  const data = live
+    ? { total: live.total, newThisMonth: live.newThisMonth, retentionCount: live.retentionCount, vipCount: live.vipCount, customerLtv: live.customerLtv, byTag: live.byTag, newVsRepeatByDay: live.newVsRepeatByDay, monthlyTrend: live.monthlyTrend, top10: live.top10, followUps: [] as never[] }
     : rawData
+  const isLoading = brandOk ? (!live && !liveErr) : rawLoading
 
   // Top 10 customers by spend, live from each brand's Lark order table.
   const { data: brandTop } = useQuery({
@@ -242,13 +249,13 @@ export default function CustomerInsightsTab({ projectId, dateFrom, dateTo, selec
     },
   })
 
-  // Secondary cards (churn / unique / inactive): use live DD when available, else Supabase endpoints.
-  const useLive = selectedBrand === 'DD' && !!liveDd
-  const effChurn = useLive ? liveDd!.churnCount : churn?.churnCount
-  const effChurnRate = useLive ? (liveDd!.totalCustomers ? Math.round((liveDd!.churnCount / liveDd!.totalCustomers) * 100) : 0) : churn?.churnRate
-  const effU2025 = useLive ? liveDd!.unique2025 : churn?.unique2025
-  const effU2026 = useLive ? liveDd!.unique2026 : churn?.unique2026
-  const effInactive = useLive ? liveDd!.inactive90 : inactive?.count
+  // Secondary cards (churn / unique / inactive): use live Lark data when available, else Supabase.
+  const useLive = brandOk && !!live
+  const effChurn = useLive ? live!.churnCount : churn?.churnCount
+  const effChurnRate = useLive ? live!.churnRate : churn?.churnRate
+  const effU2025 = useLive ? live!.unique2025 : churn?.unique2025
+  const effU2026 = useLive ? live!.unique2026 : churn?.unique2026
+  const effInactive = useLive ? live!.inactive90 : inactive?.count
 
   // Drill-down customers query — fires when a KPI card is clicked
   const { data: drillCustomers = [], isLoading: drillLoading } = useQuery({
