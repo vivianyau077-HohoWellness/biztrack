@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import {
-  LayoutDashboard, ShoppingCart, BarChart2,
+  LayoutDashboard, BarChart2,
   FolderKanban, Settings, LogOut, Leaf, ChevronDown, ChevronRight,
   PanelLeftClose, PanelLeft,
   Crown,
@@ -27,13 +27,6 @@ interface NavGroup {
 
 const NAV: NavGroup[] = [
   { label: 'Home',      icon: LayoutDashboard, href: '/dashboard' },
-  {
-    label: 'Orders', icon: ShoppingCart,
-    children: [
-      { label: 'Daily Order',    href: '/orders' },
-      { label: 'Import History', href: '/orders/import-history' },
-    ],
-  },
   { label: 'Analytics', icon: BarChart2, href: '/analytics' },
   { label: 'Projects',   icon: FolderKanban, href: '/projects' },
   { label: 'VIP',        icon: Crown,        href: '/vip' },
