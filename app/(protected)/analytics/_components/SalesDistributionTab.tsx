@@ -32,12 +32,28 @@ export default function SalesDistributionTab({ dateFrom, selectedBrand }: { date
   const [selYear, setSelYear] = useState('')
   const [selMonth, setSelMonth] = useState('')
 
+  const isAll = !selectedBrand
   const isNE = selectedBrand === 'NE' || selectedBrand === 'Juji'
-  const chan = isNE ? 'Sales' : 'WhatsApp'
+  const chan = isAll ? 'Total' : isNE ? 'Sales' : 'WhatsApp'
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['sales-matrix', selectedBrand],
+    queryKey: ['sales-matrix', selectedBrand || 'all'],
     queryFn: async () => {
+      if (isAll) {
+        // All Brands = DD + Juji + NE combined, by total New / Repeat sales per month.
+        const [dd, juji, ne] = await Promise.all([
+          fetch('/api/analytics/sales-analysis').then(r => r.ok ? r.json() : { metrics: [] }),
+          fetch('/api/analytics/juji-sales-report').then(r => r.ok ? r.json() : { metrics: [] }),
+          fetch('/api/analytics/ne-sales-report').then(r => r.ok ? r.json() : { metrics: [] }),
+        ])
+        const acc = new Map<string, { nw: number; rp: number }>()
+        const add = (month: string, nw: number, rp: number) => { const a = acc.get(month) ?? { nw: 0, rp: 0 }; a.nw += nw; a.rp += rp; acc.set(month, a) }
+        for (const m of (dd.metrics ?? []) as Array<{ month: string; totalNewSales?: number; totalRepeatSales?: number }>) add(m.month, m.totalNewSales ?? 0, m.totalRepeatSales ?? 0)
+        for (const m of (juji.metrics ?? []) as Array<{ month: string; newSales?: number; repeatSales?: number }>) add(m.month, m.newSales ?? 0, m.repeatSales ?? 0)
+        for (const m of (ne.metrics ?? []) as Array<{ month: string; newSales?: number; repeatSales?: number }>) add(m.month, m.newSales ?? 0, m.repeatSales ?? 0)
+        const months = Array.from(acc.keys()).filter(Boolean).sort()
+        return { months, metrics: months.map(month => { const a = acc.get(month)!; return { month, whatsapp: a.nw + a.rp, newWaSales: a.nw, repeatWaSales: a.rp } }) } as Data
+      }
       if (isNE) {
         const api = selectedBrand === 'Juji' ? 'juji-sales-report' : 'ne-sales-report'
         const res = await fetch(`/api/analytics/${api}`)
@@ -91,7 +107,9 @@ export default function SalesDistributionTab({ dateFrom, selectedBrand }: { date
         <div>
           <h2 className="text-lg font-semibold text-gray-900">{chan} — New vs Repeat Sales Distribution</h2>
           <p className="text-sm text-muted-foreground">
-            {isNE
+            {isAll
+              ? 'All brands (DD + Juji + NE) combined · total New vs Repeat sales per month. Live from Lark.'
+              : isNE
               ? 'Monthly sales split New vs Repeat, 2025 vs 2026 side by side. From the daily Race Report (all channels). Live from Lark.'
               : 'Where WhatsApp customers’ sales land — New vs Repeat, classified by phone number & AUTO N/R. Live from Lark.'}
           </p>
@@ -112,7 +130,8 @@ export default function SalesDistributionTab({ dateFrom, selectedBrand }: { date
         <Card><CardContent className="p-4">
           <p className="text-xs text-muted-foreground">{chan} Sales · {mlabel(sel)}</p>
           <p className="text-2xl font-bold">{selRow ? rm(selRow.waTotal) : '—'}</p>
-          {selRow && <p className="text-[11px] text-muted-foreground">Classified New+Repeat {rm(selRow.newWa + selRow.repWa)} · VIP/unclassified {rm(Math.max(0, selRow.waTotal - selRow.newWa - selRow.repWa))}</p>}
+          {selRow && !isAll && !isNE && <p className="text-[11px] text-muted-foreground">Classified New+Repeat {rm(selRow.newWa + selRow.repWa)} · VIP/unclassified {rm(Math.max(0, selRow.waTotal - selRow.newWa - selRow.repWa))}</p>}
+          {selRow && (isAll || isNE) && <p className="text-[11px] text-muted-foreground">New {rm(selRow.newWa)} · Repeat {rm(selRow.repWa)}</p>}
         </CardContent></Card>
         <Card><CardContent className="p-4">
           <p className="text-xs text-muted-foreground">New · {mlabel(sel)}</p>
