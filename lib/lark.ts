@@ -88,7 +88,9 @@ export interface LarkRecord {
 // Avoids rate-limits / timeouts when several dashboards load at the same time.
 const _recCache = new Map<string, { at: number; data: LarkRecord[] }>()
 const _recInflight = new Map<string, Promise<LarkRecord[]>>()
-const REC_TTL_MS = 120_000
+// Keep fetched Lark records in memory for 10 min so every analytics endpoint (and repeat
+// tab/brand views) reuses one fetch instead of re-pulling thousands of rows each time.
+const REC_TTL_MS = 600_000
 
 export async function fetchLarkRecords(
   tableId: string,
