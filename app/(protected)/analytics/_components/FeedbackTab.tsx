@@ -305,7 +305,13 @@ export default function FeedbackTab({ selectedBrand, dateFrom, dateTo }: Props) 
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {list.map((item, i) => (
-            <Card key={i} className={view === 'good' ? 'border-green-200' : 'border-red-200'}>
+            <Card
+              key={i}
+              className={cn(
+                'transition-shadow hover:shadow-md',
+                view === 'good' ? 'border-l-4 border-l-green-500' : view === 'bad' ? 'border-l-4 border-l-red-500' : 'border-l-4 border-l-amber-500',
+              )}
+            >
               <CardContent className="p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold bg-primary/10 text-primary">
@@ -333,13 +339,21 @@ export default function FeedbackTab({ selectedBrand, dateFrom, dateTo }: Props) 
                 {item.attachments && item.attachments.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {item.attachments.map((a, j) => (
-                      <a key={j} href={`/api/feedback/media?token=${encodeURIComponent(a.token)}`} target="_blank" rel="noreferrer">
+                      <a
+                        key={j}
+                        href={`/api/feedback/media?token=${encodeURIComponent(a.token)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group block h-20 w-20 overflow-hidden rounded-lg border bg-muted/40"
+                        title={a.name}
+                      >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`/api/feedback/media?token=${encodeURIComponent(a.token)}`}
-                          alt={a.name}
-                          className="h-16 w-16 object-cover rounded border"
+                          alt=""
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                           loading="lazy"
+                          onError={e => { const link = e.currentTarget.closest('a'); if (link) (link as HTMLElement).style.display = 'none' }}
                         />
                       </a>
                     ))}

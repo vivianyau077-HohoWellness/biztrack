@@ -8,7 +8,8 @@ export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get('token')
   if (!token) return new Response('missing token', { status: 400 })
   try {
-    const at = await getTenantAccessToken()
+    // The feedback base (and its attachments) is readable by the connector app, not the main app.
+    const at = await getTenantAccessToken('connector')
     const r = await fetch(
       `https://open.larksuite.com/open-apis/drive/v1/medias/${encodeURIComponent(token)}/download`,
       { headers: { Authorization: `Bearer ${at}` } },
