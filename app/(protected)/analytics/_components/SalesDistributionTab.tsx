@@ -126,24 +126,40 @@ export default function SalesDistributionTab({ dateFrom, selectedBrand }: { date
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-muted-foreground">{chan} Sales · {mlabel(sel)}</p>
-          <p className="text-2xl font-bold">{selRow ? rm(selRow.waTotal) : '—'}</p>
-          {selRow && !isAll && !isNE && <p className="text-[11px] text-muted-foreground">Classified New+Repeat {rm(selRow.newWa + selRow.repWa)} · VIP/unclassified {rm(Math.max(0, selRow.waTotal - selRow.newWa - selRow.repWa))}</p>}
-          {selRow && (isAll || isNE) && <p className="text-[11px] text-muted-foreground">New {rm(selRow.newWa)} · Repeat {rm(selRow.repWa)}</p>}
-        </CardContent></Card>
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-muted-foreground">New · {mlabel(sel)}</p>
-          <p className="text-2xl font-bold" style={{ color: NEW_C }}>{selRow ? selRow.newPct.toFixed(1) + '%' : '—'}</p>
-          {selRow && <p className="text-[11px] text-muted-foreground">{rm(selRow.newWa)}{isNE && ` · ${selRow.newOrd.toLocaleString()} orders`}</p>}
-        </CardContent></Card>
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-muted-foreground">Repeat · {mlabel(sel)}</p>
-          <p className="text-2xl font-bold" style={{ color: REP_C }}>{selRow ? selRow.repPct.toFixed(1) + '%' : '—'}</p>
-          {selRow && <p className="text-[11px] text-muted-foreground">{rm(selRow.repWa)}{isNE && ` · ${selRow.repOrd.toLocaleString()} orders`}</p>}
-        </CardContent></Card>
-      </div>
+      {(() => {
+        // Percentages shown on the cards are shares of the TOTAL so New + Repeat (+ VIP/Other)
+        // always add up to the headline total. VIP/Other = total − classified New − classified Repeat.
+        const tot = selRow?.waTotal ?? 0
+        const vip = selRow ? Math.max(0, tot - selRow.newWa - selRow.repWa) : 0
+        const pctOf = (v: number) => (tot ? (v / tot * 100).toFixed(1) : '0.0') + '%'
+        const showVip = !isAll && !isNE  // only DD WhatsApp has a VIP/unclassified remainder
+        return (
+          <div className={`grid grid-cols-2 gap-3 ${showVip ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+            <Card><CardContent className="p-4">
+              <p className="text-xs text-muted-foreground">{chan} Sales · {mlabel(sel)}</p>
+              <p className="text-2xl font-bold">{selRow ? rm(tot) : '—'}</p>
+              <p className="text-[11px] text-muted-foreground">New + Repeat{showVip ? ' + VIP/Other' : ''} = total</p>
+            </CardContent></Card>
+            <Card><CardContent className="p-4">
+              <p className="text-xs text-muted-foreground">New · {mlabel(sel)}</p>
+              <p className="text-2xl font-bold" style={{ color: NEW_C }}>{selRow ? pctOf(selRow.newWa) : '—'}</p>
+              {selRow && <p className="text-[11px] text-muted-foreground">{rm(selRow.newWa)}{isNE && ` · ${selRow.newOrd.toLocaleString()} orders`}</p>}
+            </CardContent></Card>
+            <Card><CardContent className="p-4">
+              <p className="text-xs text-muted-foreground">Repeat · {mlabel(sel)}</p>
+              <p className="text-2xl font-bold" style={{ color: REP_C }}>{selRow ? pctOf(selRow.repWa) : '—'}</p>
+              {selRow && <p className="text-[11px] text-muted-foreground">{rm(selRow.repWa)}{isNE && ` · ${selRow.repOrd.toLocaleString()} orders`}</p>}
+            </CardContent></Card>
+            {showVip && (
+              <Card><CardContent className="p-4">
+                <p className="text-xs text-muted-foreground">VIP / Other · {mlabel(sel)}</p>
+                <p className="text-2xl font-bold" style={{ color: '#a855f7' }}>{selRow ? pctOf(vip) : '—'}</p>
+                {selRow && <p className="text-[11px] text-muted-foreground">{rm(vip)} · VIP + untagged</p>}
+              </CardContent></Card>
+            )}
+          </div>
+        )
+      })()}
 
       <Card><CardContent className="p-4">
         <p className="text-sm font-semibold mb-3">Monthly {chan.toLowerCase()} sales — New + Repeat · {yr} (selected month highlighted)</p>
