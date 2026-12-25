@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCleanupDialogArtifacts } from '@/lib/hooks/use-cleanup-dialog-artifacts'
 import { createClient } from '@/lib/supabase/client'
@@ -45,21 +45,6 @@ export default function AnalyticsPage() {
   const [showImport, setShowImport] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const queryClient = useQueryClient()
-
-  // Warm the server-side Lark cache for a brand in the background as soon as it's picked,
-  // so switching between Analytics tabs is instant instead of re-fetching each time.
-  useEffect(() => {
-    if (!selectedBrand) return
-    const b = encodeURIComponent(selectedBrand)
-    const rfm = selectedBrand === 'Juji' ? 'juji-rfm' : selectedBrand === 'NE' ? 'ne-rfm' : 'dd-rfm'
-    const warm = [
-      `/api/analytics/customer-insights-live?brand=${b}`,
-      `/api/analytics/dd-reason-analysis?brand=${b}`,
-      `/api/analytics/${rfm}`,
-      selectedBrand === 'DD' ? '/api/analytics/sales-analysis' : null,
-    ].filter(Boolean) as string[]
-    warm.forEach(u => { fetch(u).catch(() => {}) })
-  }, [selectedBrand])
 
   async function handleSync() {
     setSyncing(true)
