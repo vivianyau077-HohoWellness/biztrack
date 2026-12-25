@@ -111,8 +111,8 @@ export default function SalesDistributionTab({ dateFrom, selectedBrand }: { date
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Card><CardContent className="p-4">
           <p className="text-xs text-muted-foreground">{chan} Sales · {mlabel(sel)}</p>
-          <p className="text-2xl font-bold">{selRow ? rm(selRow.newWa + selRow.repWa) : '—'}</p>
-          {selRow && <p className="text-[11px] text-muted-foreground">Total incl. unclassified: {rm(selRow.waTotal)}</p>}
+          <p className="text-2xl font-bold">{selRow ? rm(selRow.waTotal) : '—'}</p>
+          {selRow && <p className="text-[11px] text-muted-foreground">Classified New+Repeat {rm(selRow.newWa + selRow.repWa)} · VIP/unclassified {rm(Math.max(0, selRow.waTotal - selRow.newWa - selRow.repWa))}</p>}
         </CardContent></Card>
         <Card><CardContent className="p-4">
           <p className="text-xs text-muted-foreground">New · {mlabel(sel)}</p>
