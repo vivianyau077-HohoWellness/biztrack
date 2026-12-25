@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 import { getDdPackagePrice } from './dd-package-prices'
 
 // Live DD customer-lifecycle computation, read straight from the Lark order
@@ -89,8 +89,8 @@ export async function computeDdLifecycleFromLark() {
   const todayStr = today.toISOString().split('T')[0]
 
   const [recs2026, recs2025] = await Promise.all([
-    fetchLarkRecords(T2026, APP),
-    fetchLarkRecords(T2025, APP),
+    fetchLarkRecordsSearch(T2026, APP),
+    fetchLarkRecordsSearch(T2025, APP),
   ])
 
   const map = new Map<string, Cust>()

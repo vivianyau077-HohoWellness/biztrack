@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 import { fnum, fstr } from './ne-data'
 
 // DD — orders where Purchase reason is blank but the SAME customer (by phone) stated
@@ -30,8 +30,8 @@ export async function computeDdReasonGaps(): Promise<ReasonGaps> {
   // GET list-records is immediately consistent after writes; records/search has an
   // indexing delay, so it kept showing just-backfilled orders as still blank.
   const [a, b] = await Promise.all([
-    fetchLarkRecords(T_2026, APP, undefined, F),
-    fetchLarkRecords(T_2025, APP, undefined, F),
+    fetchLarkRecordsSearch(T_2026, APP, F),
+    fetchLarkRecordsSearch(T_2025, APP, F),
   ])
   const byPhone = new Map<string, Ord[]>()
   for (const rec of [...a, ...b]) {

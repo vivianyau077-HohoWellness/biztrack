@@ -1,4 +1,4 @@
-import { fetchLarkRecords, fetchLarkRecordsSearch } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 import { fnum, fstr } from './ne-data'
 
 // Purchase Reason analysis, split into two clean cohorts:
@@ -71,7 +71,7 @@ export async function computeReasonAnalysis(brand: string): Promise<DdReasonAnal
   const perSrc = await Promise.all(cfg.sources.map(async s => {
     const fields = Array.from(new Set(Object.values(s.map)))
     const recs = cfg.fetch === 'get'
-      ? await fetchLarkRecords(s.table, cfg.app, undefined, fields)
+      ? await fetchLarkRecordsSearch(s.table, cfg.app, fields)
       : await fetchLarkRecordsSearch(s.table, cfg.app, fields)
     return { recs, map: s.map }
   }))

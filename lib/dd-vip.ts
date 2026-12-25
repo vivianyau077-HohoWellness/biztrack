@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 
 // Live-from-Lark VIP metrics for Diamond Drink (all-time, phone-deduped).
 // Source of truth = AUTO VIP single-select field (Malaysia VIP / Singapore VIP),
@@ -117,7 +117,7 @@ export async function computeDdVip(): Promise<DdVip> {
   const SLIM_FIELDS = ['Channel', 'Date', 'Total Price', 'Price Domain', 'Name', 'Package', 'Phone Number', 'AUTO VIP', 'AUTO N/R']
   // VIP status lives only in the 2026 order table (AUTO VIP field). The 2025 daily
   // table has no VIP tag and registration is "this year", so reading it is pure waste.
-  const ord26 = await fetchLarkRecords(T_ORDER_26, APP, undefined, SLIM_FIELDS)
+  const ord26 = await fetchLarkRecordsSearch(T_ORDER_26, APP, SLIM_FIELDS)
   const daily25: Array<{ fields: Record<string, unknown> }> = []
   const year = new Date().getFullYear()
   const nowMonth = monthKey(Date.now())

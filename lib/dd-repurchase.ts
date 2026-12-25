@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 
 // First-order → second-order price-ladder analysis for DD, split by product line.
 // Answers: by first-order price band, what % come back, and what do they buy next.
@@ -81,8 +81,8 @@ export type DdRepurchase = { lines: LineRepurchase[]; byPackage: PkgJourney[] }
 
 export async function computeDdRepurchase(): Promise<DdRepurchase> {
   const [ord26, daily25] = await Promise.all([
-    fetchLarkRecords(T_ORDER_26, APP, undefined, SLIM),
-    fetchLarkRecords(T_DAILY_25, APP, undefined, SLIM),
+    fetchLarkRecordsSearch(T_ORDER_26, APP, SLIM),
+    fetchLarkRecordsSearch(T_DAILY_25, APP, SLIM),
   ])
   type O = { ms: number; price: number; line: 'B' | 'R' | 'M'; pkg: string }
   const map = new Map<string, O[]>()

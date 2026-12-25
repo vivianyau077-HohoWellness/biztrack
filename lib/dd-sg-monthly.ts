@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 
 // Live SG (Singapore) monthly performance.
 // PM (messages) + ad spend come from the Race Report; sales + New/Repeat breakdown
@@ -68,8 +68,8 @@ export interface SgResult { months: SgMonth[]; byChannel: SgChannel[] }
 
 export async function computeDdSgMonthly(year = 2026): Promise<SgResult> {
   const [report, orders] = await Promise.all([
-    fetchLarkRecords(T_REPORT, APP, undefined, ['Date', 'SG Total Pm', 'WA Pmed (SG)', 'Total Ad Spent SG', 'Total Sales SG']),
-    fetchLarkRecords(T_ORDER_26, APP, undefined, ['Date', 'Channel', 'AUTO N/R', 'Total Price', 'Price Domain']),
+    fetchLarkRecordsSearch(T_REPORT, APP, ['Date', 'SG Total Pm', 'WA Pmed (SG)', 'Total Ad Spent SG', 'Total Sales SG']),
+    fetchLarkRecordsSearch(T_ORDER_26, APP, ['Date', 'Channel', 'AUTO N/R', 'Total Price', 'Price Domain']),
   ])
 
   const map = new Map<string, { pmFb: number; pmWa: number; sales: number; ad: number; no: number; ro: number; ns: number; rs: number }>()

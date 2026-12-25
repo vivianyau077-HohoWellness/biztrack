@@ -1,4 +1,4 @@
-import { fetchLarkRecords, fetchLarkRecordsSearch } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 import type { MonthMetrics } from './dd-sales-analysis'
 
 // Aggregate DD metrics for an arbitrary date range [fromISO, toISO] (inclusive),
@@ -95,10 +95,10 @@ export async function computeDdRange(fromISO: string, toISO: string): Promise<Mo
   const [orderSets, reportSets] = await Promise.all([
     Promise.all(orderTables.map(t => t === T_ORDER_26
       ? fetchLarkRecordsSearch(t, APP, ORDER_FIELDS_26)
-      : fetchLarkRecords(t, APP))),
+      : fetchLarkRecordsSearch(t, APP))),
     Promise.all(reportTables.map(t => t === T_REPORT_26
       ? fetchLarkRecordsSearch(t, APP)
-      : fetchLarkRecords(t, APP))),
+      : fetchLarkRecordsSearch(t, APP))),
   ])
 
   // ── Order-level ────────────────────────────────

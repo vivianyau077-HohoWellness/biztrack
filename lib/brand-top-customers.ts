@@ -1,4 +1,4 @@
-import { fetchLarkRecords, fetchLarkRecordsSearch } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 import { fnum, fstr } from './ne-data'
 
 // Top 10 customers by spend, per brand, from each brand's Lark order table(s).
@@ -41,8 +41,8 @@ async function ddRows(): Promise<Row[]> {
   const APP = 'S8XXb8PT2a82ouslzQWjBaYap2g'
   const F = ['Channel', 'Total Price', 'Price Domain', 'Name', 'Phone Number', 'AUTO VIP']
   const [a, b] = await Promise.all([
-    fetchLarkRecords('tblpMwKyxbddnXNG', APP, undefined, F),
-    fetchLarkRecords('tblEy6fdbsuXhS6L', APP, undefined, F),
+    fetchLarkRecordsSearch('tblpMwKyxbddnXNG', APP, F),
+    fetchLarkRecordsSearch('tblEy6fdbsuXhS6L', APP, F),
   ])
   const out: Row[] = []
   for (const rec of [...a, ...b]) {
@@ -54,7 +54,7 @@ async function ddRows(): Promise<Row[]> {
 }
 
 async function jujiRows(): Promise<Row[]> {
-  const recs = await fetchLarkRecords('tblIb0g8xEeRGsbe', 'QV2vbeAyIaDiu2skeFojbNhspnh', undefined, ['Channel', 'Total Price', 'Price Domain', 'Name', 'Phone Number', 'Phone no'])
+  const recs = await fetchLarkRecordsSearch('tblIb0g8xEeRGsbe', 'QV2vbeAyIaDiu2skeFojbNhspnh', ['Channel', 'Total Price', 'Price Domain', 'Name', 'Phone Number', 'Phone no'])
   const out: Row[] = []
   for (const rec of recs) {
     const f = rec.fields

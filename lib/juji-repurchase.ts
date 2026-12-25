@@ -1,4 +1,4 @@
-import { fetchLarkRecords } from './lark'
+import { fetchLarkRecordsSearch } from './lark'
 
 // Jujigrainz first-order → next-order price ladder (single product line).
 const JUJI_APP = 'QV2vbeAyIaDiu2skeFojbNhspnh'
@@ -56,8 +56,8 @@ export type JujiRepurchase = { lines: LineRepurchase[]; byPackage: [] }
 
 export async function computeJujiRepurchase(): Promise<JujiRepurchase> {
   const [orders, pkgRecs] = await Promise.all([
-    fetchLarkRecords(T_ORDER, JUJI_APP, undefined, SLIM),
-    fetchLarkRecords(T_PKG, JUJI_APP, undefined, ['SKUs', 'Price', 'Status']),
+    fetchLarkRecordsSearch(T_ORDER, JUJI_APP, SLIM),
+    fetchLarkRecordsSearch(T_PKG, JUJI_APP, ['SKUs', 'Price', 'Status']),
   ])
   const cleanPkg = (s: string) => s.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '').replace(/[←-➿⬀-⯿✅✔️]/g, '').replace(/\s+/g, ' ').trim()
   // Resolve a package name two ways: by link record_id, and by price (robust fallback —
