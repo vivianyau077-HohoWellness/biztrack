@@ -41,6 +41,7 @@ export async function getTenantAccessToken(app: AppKey = 'main'): Promise<string
   const { id, secret } = APPS[app]
   const res = await fetch(`${LARK_BASE}/auth/v3/tenant_access_token/internal`, {
     method: 'POST',
+    cache: 'no-store',  // tokens must never be cached — a stale/expired token causes 99991663
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ app_id: id, app_secret: secret }),
   })
@@ -55,14 +56,11 @@ export async function larkFetch(path: string, options: RequestInit = {}, forceAp
   // Pick the app that can read this base: /bitable/v1/apps/<app_token>/...
   const m = path.match(/\/bitable\/v1\/apps\/([^/?]+)/)
   const token = await getTenantAccessToken(forceApp ?? appForBase(m?.[1]))
-  const method = (options.method ?? 'GET').toUpperCase()
   const res = await fetch(`${LARK_BASE}${path}`, {
     ...options,
-    // Only GET list reads need no-store: Lark returns its 99991663 auth error as an HTTP 200
-    // body, which Next's Data Cache would otherwise persist and keep re-serving. POST search
-    // reads are never cached by Next anyway, so we leave them cacheable — which lets the
-    // persistent compute cache (lib/cache.ts) wrap them without conflict.
-    ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}),
+    // Always no-store: Lark returns its 99991663 auth error as an HTTP 200 body, and a cached
+    // token/response would otherwise be re-served stale. Fresh every call.
+    cache: 'no-store',
     headers: {
       Authorization:  `Bearer ${token}`,
       'Content-Type': 'application/json',
