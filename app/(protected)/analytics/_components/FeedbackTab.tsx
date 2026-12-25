@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent } from '@/components/ui/card'
-import { DD_FEEDBACK, type FeedbackRow } from '@/lib/dd-feedback-data'
 import { ThumbsUp, ThumbsDown, MessageSquare, X, Package } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { cn } from '@/lib/utils'
@@ -116,25 +116,20 @@ export default function FeedbackTab({ selectedBrand, dateFrom, dateTo }: Props) 
   const [view, setView] = useState<'good' | 'bad' | 'keyword'>('good')
   const [topicFilter, setTopicFilter] = useState<string | null>(null)
 
-  // Data now comes from the uploaded feedback export (bundled), not live Lark.
-  const parseD = (s: string): number | null => {
-    const mm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s || '')
-    return mm ? new Date(+mm[3], +mm[2] - 1, +mm[1]).getTime() : null
-  }
-  const toItem = (r: FeedbackRow): GoodItem => ({
-    brand: r.product, comment: r.text, date: parseD(r.date), who: r.who, duration: r.duration, tags: r.effect, contact: '', attachments: [],
+  // Live from Lark feedback base (good / bad / 字眼 tables). READ-ONLY.
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['feedback'],
+    retry: false,
+    queryFn: async () => {
+      const res = await fetch('/api/feedback')
+      if (!res.ok) { const b = await res.json().catch(() => null); throw new Error(b?.error || ('HTTP ' + res.status)) }
+      return res.json() as Promise<{ good: GoodItem[]; bad: BadItem[]; keyword: GoodItem[] }>
+    },
   })
-  const toBad = (r: FeedbackRow): BadItem => ({ ...toItem(r), issue: r.issue })
-  const data = {
-    good: DD_FEEDBACK.filter(r => r.cat === 'good').map(toItem),
-    bad: DD_FEEDBACK.filter(r => r.cat === 'bad').map(toBad),
-    keyword: DD_FEEDBACK.filter(r => r.cat === 'keyword').map(toItem),
-  }
-  const isLoading = false
-  const error: Error | null = null
 
+  // Brand values in Lark vary ("DD ", "DD Bottle", "NE", "JUJI"); match by prefix on the brand code.
   const matchBrand = (b: string) =>
-    !selectedBrand || (b ?? '').toLowerCase() === selectedBrand.toLowerCase()
+    !selectedBrand || (b ?? '').trim().toUpperCase().startsWith(selectedBrand.trim().toUpperCase())
 
   // Date-range filter (follows the date picker). Reviews with no date are kept.
   const fromMs = dateFrom ? new Date(dateFrom + 'T00:00:00').getTime() : null

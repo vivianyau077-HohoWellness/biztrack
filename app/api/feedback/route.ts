@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
-import { fetchLarkRecords } from '@/lib/lark'
+import { fetchLarkRecordsSearch } from '@/lib/lark'
 import { createAdminClient } from '@/lib/supabase/admin'
+
+export const fetchCache = 'force-no-store'
 
 // Feedback base (wiki-wrapped). Two tables: good reviews + bad reviews.
 export const maxDuration = 60
@@ -61,8 +63,8 @@ function extractPhone(contact: string): string {
 export async function GET() {
   try {
     const [goodRecs, badRecs] = await Promise.all([
-      fetchLarkRecords(GOOD_TABLE, BASE),
-      fetchLarkRecords(BAD_TABLE, BASE),
+      fetchLarkRecordsSearch(GOOD_TABLE, BASE),
+      fetchLarkRecordsSearch(BAD_TABLE, BASE),
     ])
 
     const allGood = goodRecs.map(r => {
@@ -111,23 +113,29 @@ export async function GET() {
       variants.add(it.phone)
       if (it.phone.startsWith('60') || it.phone.startsWith('65')) variants.add('0' + it.phone.slice(2))
     }
+    // Optional: enrich each review with packages the phone has ordered (internal DB).
+    // Wrapped so feedback still loads live from Lark even if the internal DB is unavailable.
     if (variants.size) {
-      const sb = createAdminClient()
-      const pkgMap = new Map<string, Set<string>>()
-      const list = Array.from(variants)
-      for (let i = 0; i < list.length; i += 300) {
-        const batch = list.slice(i, i + 300)
-        const { data } = await sb.from('orders').select('phone, package_name').in('phone', batch)
-        for (const r of (data ?? []) as { phone: string | null; package_name: string | null }[]) {
-          const k = normPh((r.phone ?? '').toString())
-          if (!k || !r.package_name) continue
-          if (!pkgMap.has(k)) pkgMap.set(k, new Set())
-          pkgMap.get(k)!.add(r.package_name)
+      try {
+        const sb = createAdminClient()
+        const pkgMap = new Map<string, Set<string>>()
+        const list = Array.from(variants)
+        for (let i = 0; i < list.length; i += 300) {
+          const batch = list.slice(i, i + 300)
+          const { data } = await sb.from('orders').select('phone, package_name').in('phone', batch)
+          for (const r of (data ?? []) as { phone: string | null; package_name: string | null }[]) {
+            const k = normPh((r.phone ?? '').toString())
+            if (!k || !r.package_name) continue
+            if (!pkgMap.has(k)) pkgMap.set(k, new Set())
+            pkgMap.get(k)!.add(r.package_name)
+          }
         }
-      }
-      for (const it of all) {
-        const s = it.phone ? pkgMap.get(it.phone) : undefined
-        it.packages = s ? Array.from(s).slice(0, 5).join(', ') : ''
+        for (const it of all) {
+          const s = it.phone ? pkgMap.get(it.phone) : undefined
+          it.packages = s ? Array.from(s).slice(0, 5).join(', ') : ''
+        }
+      } catch (enrichErr) {
+        console.warn('[feedback] package enrichment skipped:', enrichErr)
       }
     }
 
