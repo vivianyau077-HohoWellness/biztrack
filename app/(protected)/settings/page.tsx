@@ -208,7 +208,7 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {projects.map(project => {
+          {projects.filter(project => !['FIOR', 'KHH'].includes(project.code ?? '') && !['FIOR', 'KHH'].includes(project.name)).map(project => {
             const edit = brandEdits[project.id] ?? {
               vip_spend_threshold: '2000',
               vip_order_threshold: '6',

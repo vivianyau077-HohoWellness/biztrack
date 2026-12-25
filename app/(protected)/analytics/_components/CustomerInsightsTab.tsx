@@ -147,7 +147,7 @@ export default function CustomerInsightsTab({ projectId, dateFrom, dateTo, selec
     setSettingsError(false)
     Promise.all([fetchProjects(), fetchBrandSettings()])
       .then(([projects, settings]) => {
-        const rows: SettingRow[] = projects.map((p: { id: string; name: string }) => {
+        const rows: SettingRow[] = projects.filter((p: { name: string; code?: string }) => !['FIOR', 'KHH'].includes(p.code ?? '') && !['FIOR', 'KHH'].includes(p.name)).map((p: { id: string; name: string }) => {
           const bs = settings.find(s => s.project_id === p.id)
           return {
             project_id: p.id,
